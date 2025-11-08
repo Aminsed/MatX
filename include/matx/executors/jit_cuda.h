@@ -119,125 +119,50 @@ namespace matx
           if (jit_ept_bounds[0] == detail::ElementsPerThread::INVALID) {
             MATX_THROW(matxInvalidParameter, "Operator does not support JIT compilation. Use cudaExecutor instead.");
           }
-          
-          // Create kernel provider for JIT
-          auto kernel_provider = [&](detail::ElementsPerThread ept) {
-            dim3 local_blocks = 1;
-            dim3 local_threads = 1;
-            bool stride = detail::get_grid_dims_jit<Op::Rank()>(local_blocks, local_threads, sizes, static_cast<int>(ept), 1, 1024, true);
-            
-            // Return appropriate kernel function pointer based on EPT, rank, and stride
-            switch (ept) {
-              case detail::ElementsPerThread::THIRTY_TWO:
-                if constexpr (Op::Rank() == 0) {
-                  return (const void*)detail::matxOpT0Kernel<detail::CapabilityParams<detail::ElementsPerThread::THIRTY_TWO, false>, Op>;
-                } else if constexpr (Op::Rank() == 1) {
-                  return (const void*)detail::matxOpT1Kernel<detail::CapabilityParams<detail::ElementsPerThread::THIRTY_TWO, false>, Op>;
-                } else if constexpr (Op::Rank() == 2) {
-                  return stride ? (const void*)detail::matxOpT2StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::THIRTY_TWO, false>, Op> 
-                                : (const void*)detail::matxOpT2Kernel<detail::CapabilityParams<detail::ElementsPerThread::THIRTY_TWO, false>, Op>;
-                } else if constexpr (Op::Rank() == 3) {
-                  return stride ? (const void*)detail::matxOpT3StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::THIRTY_TWO, false>, Op> 
-                                : (const void*)detail::matxOpT3Kernel<detail::CapabilityParams<detail::ElementsPerThread::THIRTY_TWO, false>, Op>;
-                } else if constexpr (Op::Rank() == 4) {
-                  return stride ? (const void*)detail::matxOpT4StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::THIRTY_TWO, false>, Op> 
-                                : (const void*)detail::matxOpT4Kernel<detail::CapabilityParams<detail::ElementsPerThread::THIRTY_TWO, false>, Op>;
-                }
-                break;
-              case detail::ElementsPerThread::SIXTEEN:
-                if constexpr (Op::Rank() == 0) {
-                  return (const void*)detail::matxOpT0Kernel<detail::CapabilityParams<detail::ElementsPerThread::SIXTEEN, false>, Op>;
-                } else if constexpr (Op::Rank() == 1) {
-                  return (const void*)detail::matxOpT1Kernel<detail::CapabilityParams<detail::ElementsPerThread::SIXTEEN, false>, Op>;
-                } else if constexpr (Op::Rank() == 2) {
-                  return stride ? (const void*)detail::matxOpT2StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::SIXTEEN, false>, Op> 
-                                : (const void*)detail::matxOpT2Kernel<detail::CapabilityParams<detail::ElementsPerThread::SIXTEEN, false>, Op>;
-                } else if constexpr (Op::Rank() == 3) {
-                  return stride ? (const void*)detail::matxOpT3StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::SIXTEEN, false>, Op> 
-                                : (const void*)detail::matxOpT3Kernel<detail::CapabilityParams<detail::ElementsPerThread::SIXTEEN, false>, Op>;
-                } else if constexpr (Op::Rank() == 4) {
-                  return stride ? (const void*)detail::matxOpT4StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::SIXTEEN, false>, Op> 
-                                : (const void*)detail::matxOpT4Kernel<detail::CapabilityParams<detail::ElementsPerThread::SIXTEEN, false>, Op>;
-                }
-                break;
-              case detail::ElementsPerThread::EIGHT:
-                if constexpr (Op::Rank() == 0) {
-                  return (const void*)detail::matxOpT0Kernel<detail::CapabilityParams<detail::ElementsPerThread::EIGHT, false>, Op>;
-                } else if constexpr (Op::Rank() == 1) {
-                  return (const void*)detail::matxOpT1Kernel<detail::CapabilityParams<detail::ElementsPerThread::EIGHT, false>, Op>;
-                } else if constexpr (Op::Rank() == 2) {
-                  return stride ? (const void*)detail::matxOpT2StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::EIGHT, false>, Op> 
-                                : (const void*)detail::matxOpT2Kernel<detail::CapabilityParams<detail::ElementsPerThread::EIGHT, false>, Op>;
-                } else if constexpr (Op::Rank() == 3) {
-                  return stride ? (const void*)detail::matxOpT3StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::EIGHT, false>, Op> 
-                                : (const void*)detail::matxOpT3Kernel<detail::CapabilityParams<detail::ElementsPerThread::EIGHT, false>, Op>;
-                } else if constexpr (Op::Rank() == 4) {
-                  return stride ? (const void*)detail::matxOpT4StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::EIGHT, false>, Op> 
-                                : (const void*)detail::matxOpT4Kernel<detail::CapabilityParams<detail::ElementsPerThread::EIGHT, false>, Op>;
-                }
-                break;
-              case detail::ElementsPerThread::FOUR:
-                if constexpr (Op::Rank() == 0) {
-                  return (const void*)detail::matxOpT0Kernel<detail::CapabilityParams<detail::ElementsPerThread::FOUR, false>, Op>;
-                }else if constexpr (Op::Rank() == 1) {
-                  return (const void*)detail::matxOpT1Kernel<detail::CapabilityParams<detail::ElementsPerThread::FOUR, false>, Op>;
-                } else if constexpr (Op::Rank() == 2) {
-                  return stride ? (const void*)detail::matxOpT2StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::FOUR, false>, Op> 
-                                : (const void*)detail::matxOpT2Kernel<detail::CapabilityParams<detail::ElementsPerThread::FOUR, false>, Op>;
-                } else if constexpr (Op::Rank() == 3) {
-                  return stride ? (const void*)detail::matxOpT3StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::FOUR, false>, Op> 
-                                : (const void*)detail::matxOpT3Kernel<detail::CapabilityParams<detail::ElementsPerThread::FOUR, false>, Op>;
-                } else if constexpr (Op::Rank() == 4) {
-                  return stride ? (const void*)detail::matxOpT4StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::FOUR, false>, Op> 
-                                : (const void*)detail::matxOpT4Kernel<detail::CapabilityParams<detail::ElementsPerThread::FOUR, false>, Op>;
-                }
-                break;
-              case detail::ElementsPerThread::TWO:
-                if constexpr (Op::Rank() == 0) {
-                  return (const void*)detail::matxOpT0Kernel<detail::CapabilityParams<detail::ElementsPerThread::TWO, false>, Op>;
-                } else if constexpr (Op::Rank() == 1) {
-                  return (const void*)detail::matxOpT1Kernel<detail::CapabilityParams<detail::ElementsPerThread::TWO, false>, Op>;
-                } else if constexpr (Op::Rank() == 2) {
-                  return stride ? (const void*)detail::matxOpT2StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::TWO, false>, Op> 
-                                : (const void*)detail::matxOpT2Kernel<detail::CapabilityParams<detail::ElementsPerThread::TWO, false>, Op>;
-                } else if constexpr (Op::Rank() == 3) {
-                  return stride ? (const void*)detail::matxOpT3StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::TWO, false>, Op> 
-                                : (const void*)detail::matxOpT3Kernel<detail::CapabilityParams<detail::ElementsPerThread::TWO, false>, Op>;
-                } else if constexpr (Op::Rank() == 4) {
-                  return stride ? (const void*)detail::matxOpT4StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::TWO, false>, Op> 
-                                : (const void*)detail::matxOpT4Kernel<detail::CapabilityParams<detail::ElementsPerThread::TWO, false>, Op>;
-                }
-                break;
-              case detail::ElementsPerThread::ONE:
-                if constexpr (Op::Rank() == 0) {
-                  return (const void*)detail::matxOpT0Kernel<detail::CapabilityParams<detail::ElementsPerThread::ONE, false>, Op>;
-                } else if constexpr (Op::Rank() == 1) {
-                  return (const void*)detail::matxOpT1Kernel<detail::CapabilityParams<detail::ElementsPerThread::ONE, false>, Op>;
-                } else if constexpr (Op::Rank() == 2) {
-                  return stride ? (const void*)detail::matxOpT2StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::ONE, false>, Op> 
-                                : (const void*)detail::matxOpT2Kernel<detail::CapabilityParams<detail::ElementsPerThread::ONE, false>, Op>;
-                } else if constexpr (Op::Rank() == 3) {
-                  return stride ? (const void*)detail::matxOpT3StrideKernel<detail::CapabilityParams<detail::ElementsPerThread::ONE, false>, Op> 
-                                : (const void*)detail::matxOpT3Kernel<detail::CapabilityParams<detail::ElementsPerThread::ONE, false>, Op>;
-                } else if constexpr (Op::Rank() == 4) {
-                  return (const void*)detail::matxOpT4Kernel<detail::CapabilityParams<detail::ElementsPerThread::ONE, false>, Op>;
-                }
-                break;
-              default:
-                return (const void*)nullptr;
-            }
-            return (const void*)nullptr;
-          };
 
-          MATX_LOG_DEBUG("Finding best launch parameters for JIT");
-          // Find the best launch parameters
-          auto [best_ept, shm_size, block_size, groups_per_block] = detail::find_best_launch_params(op, kernel_provider, 0, true);
-                  
-          bool stride = detail::get_grid_dims_jit<Op::Rank()>(blocks, threads, sizes, static_cast<int>(best_ept), groups_per_block, block_size, true);            
-          MATX_LOG_DEBUG("Shm size {}, Stride {}, estimated EPT {}, blocks {}x{}x{} threads {}x{}x{}", 
-              shm_size, stride, static_cast<int>(best_ept), blocks.x, blocks.y, blocks.z, threads.x, threads.y, threads.z);
-          const int osize = op.Rank() == 0 ? 1 : static_cast<int>(op.Size(op.Rank() - 1));
-          detail::nvrtc_compile_and_run("output.cu", op, sizes, blocks, threads, best_ept, stride, shm_size, osize);
+
+          bool global_kernel = detail::get_operator_capability<detail::OperatorCapability::GLOBAL_KERNEL>(op);
+          if (global_kernel) {
+            MATX_LOG_DEBUG("Operator operates on a global level");
+          } else {
+            MATX_LOG_DEBUG("Operator operates on a block level");
+          }
+
+          if constexpr (Op::Rank() <= 4) {
+            // Create kernel provider for JIT using consolidated function
+            auto kernel_provider = detail::create_kernel_provider<Op>(sizes, true, global_kernel);
+
+            MATX_LOG_DEBUG("Finding best launch parameters for JIT");
+            // Find the best launch parameters
+            auto [best_ept, shm_size, block_size, groups_per_block] = detail::find_best_launch_params(op, kernel_provider, 0, true);
+                    MATX_LOG_DEBUG("Best EPT {}, Shm size {}, Block size {}, Groups per block {}", static_cast<int>(best_ept), shm_size, block_size, groups_per_block);
+            bool stride;
+            if (global_kernel) {
+              stride = detail::get_grid_dims<Op::Rank()>(blocks, threads, sizes, static_cast<int>(best_ept), 256);
+            } else {
+              stride = detail::get_grid_dims_block<Op::Rank()>(blocks, threads, sizes, static_cast<int>(best_ept), groups_per_block, block_size, true);
+            }
+
+            MATX_LOG_DEBUG("Shm size {}, Stride {}, estimated EPT {}, blocks {}x{}x{} threads {}x{}x{}", 
+                shm_size, stride, static_cast<int>(best_ept), blocks.x, blocks.y, blocks.z, threads.x, threads.y, threads.z);
+            const int osize = op.Rank() == 0 ? 1 : static_cast<int>(op.Size(op.Rank() - 1));
+            detail::nvrtc_compile_and_run("output.cu", op, sizes, blocks, threads, best_ept, stride, shm_size, osize, global_kernel);
+          }
+          else {
+            // ND kernel support for ranks > 4 (JIT path)
+            // Reuse the ept_type and jit_ept_bounds from above
+            const auto ept_bounds = jit_ept_bounds;
+            MATX_LOG_DEBUG("Using ND kernel for rank > 4 with JIT and EPT {}", static_cast<int>(ept_bounds[1]));            
+            bool stride = detail::get_grid_dims<Op::Rank()>(blocks, threads, sizes, static_cast<int>(ept_bounds[1]), 1024);   
+            index_t dims = cuda::std::accumulate(cuda::std::begin(sizes) + 1, cuda::std::end(sizes), 1, cuda::std::multiplies<index_t>());
+            const int osize = op.Rank() == 0 ? 1 : static_cast<int>(op.Size(op.Rank() - 1));
+            
+            MATX_LOG_DEBUG("ND kernel: stride {}, blocks {}x{}x{} threads {}x{}x{}, dims {}", 
+                stride, blocks.x, blocks.y, blocks.z, threads.x, threads.y, threads.z, dims);
+            
+            // Use ND kernel through JIT compilation
+            detail::nvrtc_compile_and_run("output.cu", op, sizes, blocks, threads, ept_bounds[1], stride, 0, osize, true);
+          }
          
 #else
           MATX_ASSERT_STR(false, matxInvalidParameter, "Cannot call device executor using host compiler");

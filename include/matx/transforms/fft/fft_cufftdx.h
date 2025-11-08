@@ -174,6 +174,28 @@ namespace matx {
         return static_cast<bool>(valid);
       }
 
+      template <typename OpType>
+      bool CheckJITSizeAndTypeRequirements() const {
+        using OpInputType = typename OpType::value_type;
+        
+        // Only support power-of-2 FFT sizes for JIT support
+        if ((fft_size_ & (fft_size_ - 1)) != 0 || fft_size_ == 0) {
+          return false;
+        }
+        
+        // No half support in MatX for fusion yet
+        if constexpr (is_complex_half_v<OpInputType>) {
+          return false;
+        }
+        
+        // Only support C2C for JIT support
+        if constexpr (!is_complex_v<OpInputType>) {
+          return false;
+        }
+        
+        return true;
+      }
+
       int GetShmRequired() const {
         auto handle = GeneratePlan();
 
@@ -333,35 +355,35 @@ namespace matx {
             // using BlockLoadToShm = cub::detail::BlockLoadToShared<total_threads_per_block>;
             // using TempStorage       = BlockLoadToShm::TempStorage;
              using VecType = Vector<input_type_converted, static_cast<int>(CapType::ept)>;
-            constexpr size_t to_copy   = sizeof(input_type) * static_cast<int>(CapType::ept) * static_cast<int>(total_threads_per_block);
+            //constexpr size_t to_copy   = sizeof(input_type) * static_cast<int>(CapType::ept) * static_cast<int>(total_threads_per_block);
 
             // constexpr int buff_align = BlockLoadToShm::template SharedBufferAlignBytes<VecType>();
             // constexpr int buff_size  = BlockLoadToShm::template SharedBufferSizeBytes<VecType>(total_threads_per_block);            
       
             extern  __shared__  VecType thread_data[];
 
-            if constexpr (contiguous_input) {
-            //   __shared__ TempStorage temp_storage;
-            //   BlockLoadToShm load_to_shared(temp_storage);
-            //   cuda::std::span<const VecType> gmem_src(reinterpret_cast<const VecType*>(a_.template data_ptr<CapType>(blockIdx.x, blockDim.x * blockDim.y)), total_threads_per_block);
-            //   cuda::std::span<VecType> smem_dst_buff(thread_data, total_threads_per_block);
-            //   auto smem_dst = load_to_shared.CopyAsync(smem_dst_buff, gmem_src);
-            //   load_to_shared.Commit();
-            //   load_to_shared.Wait();
-              cuda::barrier<cuda::thread_scope_block> bar;
-              init(&bar, 1);            
-              cuda::memcpy_async(thread_data,     reinterpret_cast<const VecType*>(a_.template data_ptr<CapType>(blockIdx.x, blockDim.x * blockDim.y)),      to_copy, bar);              
-              bar.arrive_and_wait();
-            }
-            else {
+            // if constexpr (contiguous_input) {
+            // //   __shared__ TempStorage temp_storage;
+            // //   BlockLoadToShm load_to_shared(temp_storage);
+            // //   cuda::std::span<const VecType> gmem_src(reinterpret_cast<const VecType*>(a_.template data_ptr<CapType>(blockIdx.x, blockDim.x * blockDim.y)), total_threads_per_block);
+            // //   cuda::std::span<VecType> smem_dst_buff(thread_data, total_threads_per_block);
+            // //   auto smem_dst = load_to_shared.CopyAsync(smem_dst_buff, gmem_src);
+            // //   load_to_shared.Commit();
+            // //   load_to_shared.Wait();
+            //   cuda::barrier<cuda::thread_scope_block> bar;
+            //   init(&bar, 1);            
+            //   cuda::memcpy_async(thread_data,     reinterpret_cast<const VecType*>(a_.template data_ptr<CapType>(blockIdx.x, blockDim.x * blockDim.y)),      to_copy, bar);              
+            //   bar.arrive_and_wait();
+            // }
+            // else {
               thread_data[local_fft_id * blockDim.x + threadIdx.x] = a_.template operator()<CapType>(indices...);
-              __syncthreads();            
-            }
+              __syncthreads();                    
+            //}
 
       
             )";
           result += fft_func_name;
-          result += R"((reinterpret_cast<input_type_converted*>(&thread_data[local_fft_id * blockDim.x]));
+          result += R"((reinterpret_cast<input_type_converted*>(&thread_data[0]));
       
             if constexpr (fft_norm == 2) { // ORTHO
               #pragma unroll

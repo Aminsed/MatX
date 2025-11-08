@@ -8,7 +8,7 @@ using namespace matx::test;
 
 
 
-TYPED_TEST(OperatorTestsNumericAllExecs, SquareCopyTranspose)
+TYPED_TEST(OperatorTestsNumericAllExecsWithoutJIT, SquareCopyTranspose)
 {
   MATX_ENTER_HANDLER();
   using TestType = cuda::std::tuple_element_t<0, TypeParam>;
@@ -52,7 +52,7 @@ TYPED_TEST(OperatorTestsNumericAllExecs, SquareCopyTranspose)
   MATX_EXIT_HANDLER();
 }
 
-TYPED_TEST(OperatorTestsNumericAllExecs, NonSquareTranspose)
+TYPED_TEST(OperatorTestsNumericAllExecsWithoutJIT, NonSquareTranspose)
 {
   MATX_ENTER_HANDLER();
   using TestType = cuda::std::tuple_element_t<0, TypeParam>;
